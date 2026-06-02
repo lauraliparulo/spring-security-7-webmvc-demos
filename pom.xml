@@ -123,58 +123,5 @@
 		</dependencies>
 	</dependencyManagement>
 
-	<build>
-		<plugins>
-
-			<plugin>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-maven-plugin</artifactId>
-			</plugin>
-
-			<plugin>
-				<groupId>com.github.eirslett</groupId>
-				<artifactId>frontend-maven-plugin</artifactId>
-				<version>1.12.1</version>
-
-				<executions>
-
-					<execution>
-						<goals>
-							<goal>install-node-and-npm</goal>
-						</goals>
-						<phase>generate-resources</phase>
-					</execution>
-
-					<execution>
-						<id>npm install</id>
-						<goals>
-							<goal>npm</goal>
-						</goals>
-						<phase>generate-resources</phase>
-						<configuration>
-							<arguments>install</arguments>
-						</configuration>
-					</execution>
-
-					<execution>
-						<id>npm run-script build</id>
-						<goals>
-							<goal>npm</goal>
-						</goals>
-						<phase>generate-resources</phase>
-						<configuration>
-							<!-- arguments>run-script build</arguments-->
-						</configuration>
-					</execution>
-
-				</executions>
-
-				<configuration>
-					<nodeVersion>v16.14.2</nodeVersion>
-				</configuration>
-
-			</plugin>
-		</plugins>
-	</build>
 
 </project>
