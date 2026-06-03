@@ -10,12 +10,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import de.demo.service.CustomOneTimeTokenService;
+import de.demo.totp.TotpService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -25,16 +27,27 @@ public class LoginController {
 
     @Autowired
 CustomOneTimeTokenService tokenService;
+
+@Autowired
+TotpService totpService;
   
 @PostMapping("/login/otp")
-public void otp(@RequestParam String code,  HttpServletResponse response) throws Exception {
+public void otp(@RequestParam String code, HttpServletRequest request, HttpServletResponse response) throws Exception {
 
-    OneTimeTokenAuthenticationToken authRequest = new OneTimeTokenAuthenticationToken(code);
-    OneTimeToken token = tokenService.consume(authRequest);
+
+    String username =
+        SecurityContextHolder.getContext().getAuthentication().getName();
+
+    boolean valid = totpService.verifyCode(username, code);
+
+    if (!valid) {
+        response.sendRedirect("/otp?error");
+        return;
+    }
 
     Authentication auth =
         new UsernamePasswordAuthenticationToken(
-            token.getUsername(),
+            username,
             null,
             List.of(
                 new SimpleGrantedAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY),
@@ -44,9 +57,13 @@ public void otp(@RequestParam String code,  HttpServletResponse response) throws
 
     SecurityContextHolder.getContext().setAuthentication(auth);
 
-    
- // ✅ redirect after success
+    request.getSession(true).setAttribute(
+        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+        SecurityContextHolder.getContext()
+    );
+
     response.sendRedirect("/");
+
 
 }
 

@@ -29,7 +29,7 @@ public class QRRegistrationController {
     @PostMapping("/register")
     public String registerSubmit(@RequestParam String username) {
 
-        String secret = totpService.generateSecret();
+        String secret = totpService.generateSecret(username);
         secrets.put(username, secret);
 
         return "redirect:/qr?username=" + username;

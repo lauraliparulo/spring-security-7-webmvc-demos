@@ -1,34 +1,50 @@
 package de.demo.totp;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.springframework.stereotype.Service;
 
-import dev.samstevens.totp.code.CodeVerifier;
-import dev.samstevens.totp.code.DefaultCodeGenerator;
-import dev.samstevens.totp.code.DefaultCodeVerifier;
+import com.warrenstrange.googleauth.GoogleAuthenticator;
+import com.warrenstrange.googleauth.GoogleAuthenticatorKey;
+
 import dev.samstevens.totp.exceptions.QrGenerationException;
 import dev.samstevens.totp.qr.QrData;
 import dev.samstevens.totp.qr.ZxingPngQrGenerator;
-import dev.samstevens.totp.secret.DefaultSecretGenerator;
-import dev.samstevens.totp.time.SystemTimeProvider;
 import dev.samstevens.totp.util.Utils;
 
 
 @Service
 public class TotpService {
 
-    private final DefaultSecretGenerator secretGenerator = new DefaultSecretGenerator();
+    private final GoogleAuthenticator gAuth = new GoogleAuthenticator();
 
-    private final CodeVerifier verifier = new DefaultCodeVerifier(
-            new DefaultCodeGenerator(),
-            new SystemTimeProvider()
-    );
+    // In real apps → store in DB!
+    private final Map<String, String> userSecrets = new ConcurrentHashMap<>();
 
-    public String generateSecret() {
-        return secretGenerator.generate();
+    public String generateSecret(String username) {
+
+        GoogleAuthenticatorKey key = gAuth.createCredentials();
+
+        String secret = key.getKey();
+        userSecrets.put(username, secret);
+
+        return secret;
     }
 
-    public boolean verify(String secret, String code) {
-        return verifier.isValidCode(secret, code);
+    public boolean verifyCode(String username, String code) {
+
+        String secret = userSecrets.get(username);
+
+        if (secret == null) {
+            return false;
+        }
+
+        return gAuth.authorize(secret, Integer.parseInt(code));
+    }
+
+    public String getSecret(String username) {
+        return userSecrets.get(username);
     }
 
     public String qr(String secret, String username) {

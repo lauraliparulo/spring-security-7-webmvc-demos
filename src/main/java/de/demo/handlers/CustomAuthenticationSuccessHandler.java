@@ -5,13 +5,12 @@ import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.ott.GenerateOneTimeTokenRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
-import de.demo.service.CustomOneTimeTokenService;
+import de.demo.totp.TotpService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -20,7 +19,7 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
 
     
     @Autowired
-    CustomOneTimeTokenService oneTimeTokenService;
+    TotpService totpService;
     
     private static final Logger log =
             LoggerFactory.getLogger(CustomAuthenticationSuccessHandler.class);
@@ -51,8 +50,13 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
         if (hasPassword && !hasOtt) {
             // User logged in with password, needs OTP
 
-            GenerateOneTimeTokenRequest request11 = new GenerateOneTimeTokenRequest(authentication.getName());
-             oneTimeTokenService.generate(request11);
+
+  String secret = totpService.getSecret(authentication.getName());
+
+    if (secret == null) {
+        secret = totpService.generateSecret(authentication.getName());
+    }
+
             response.sendRedirect("/otp");
         
         } 
