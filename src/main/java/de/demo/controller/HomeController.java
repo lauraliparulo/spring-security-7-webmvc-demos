@@ -28,9 +28,17 @@ public class HomeController {
   @GetMapping("/")
   public String index(Model model, //
     Authentication authentication) {
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return "redirect:/login";
+        }
+   else {
+
     model.addAttribute("albums", albumService.getAlbums());
     model.addAttribute("authentication", authentication);
     return "index";
+
+    }
   }
 
   @GetMapping("/react")

@@ -1,4 +1,4 @@
-# SPRING-tests-demo
+# SPRING-Security-7-WEB MVC
 
 this code is based on the example found on the book "Learning Spring Boot 3.0" by Packt Publishing
 
@@ -22,3 +22,22 @@ If you have the docker demon running on Ubuntu and can't run the containerized t
 > sudo service docker restart
 
 > sudo chmod 666 /var/run/docker.soc
+
+
+
+-------------------
+Workflow
+
+
+
+/register → generate secret
+↓
+/qr → scan QR
+↓
+/login → PASSWORD → FACTOR_PASSWORD
+↓
+Spring redirects → /login/ott
+↓
+Enter OTP → FACTOR_OTT
+↓
+ACCESS GRANTED ✅

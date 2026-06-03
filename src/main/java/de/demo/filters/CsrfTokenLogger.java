@@ -19,7 +19,7 @@ public class CsrfTokenLogger implements Filter {
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain filterChain) throws IOException, ServletException {
-        CsrfToken token = (CsrfToken) request.getAttribute("_csrf");;
+        CsrfToken token = (CsrfToken) request.getAttribute("_csrf");
         logger.info("CSRF token " + token.getToken());
 
         filterChain.doFilter(request, response);

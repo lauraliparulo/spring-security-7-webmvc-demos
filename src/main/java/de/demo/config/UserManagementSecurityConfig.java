@@ -65,4 +65,7 @@ public class UserManagementSecurityConfig {
 	    return new DelegatingPasswordEncoder("bcrypt", encoders);
 	  }
 
+
+
+
 }

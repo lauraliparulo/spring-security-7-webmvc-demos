@@ -1,0 +1,17 @@
+<h2>This is the OTP page </h2>
+
+
+<!-- Step 1: Generate OTP >
+<form method="post" action="/ott/generate">
+ <input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}" />
+    <button type="submit">Send OTP</button>
+</form -->
+
+<!-- Step 2: Submit OTP -->
+<form method="post" action="/login/otp">
+    <input type="text" name="code" placeholder="Enter OTP"/>
+    <input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}" />
+
+    <button type="submit">Verify</button>
+
+</form>

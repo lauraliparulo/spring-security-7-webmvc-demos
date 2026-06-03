@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>MFA Setup - Scan QR Code</title>
+    <meta charset="UTF-8">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+            width: 420px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        img {
+            margin: 20px 0;
+            border: 10px solid #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .instructions {
+            text-align: left;
+            font-size: 14px;
+            margin-top: 20px;
+            background: #fafafa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        .secret {
+            margin-top: 15px;
+            font-size: 13px;
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ffeeba;
+        }
+
+        .secret code {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        a.button {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 15px;
+            background: #0078d4;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        a.button:hover {
+            background: #005fa3;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <h2>Set Up Multi-Factor Authentication</h2>
+
+    <p class="subtitle">
+        Scan this QR code using Google Authenticator or any TOTP app
+    </p>
+
+    <!-- ✅ QR Image -->
+    <img src="{{qr}}" alt="QR Code" width="220" height="220"/>
+
+    <!-- ✅ Instructions -->
+    <div class="instructions">
+        <strong>Steps:</strong>
+        <ol>
+            <li>Download <b>Google Authenticator</b> on your phone</li>
+            <li>Open the app and tap <b>+</b></li>
+            <li>Select <b>Scan QR Code</b></li>
+            <li>Scan the QR code above</li>
+            <li>Your account will be added automatically</li>
+        </ol>
+    </div>
+
+    <!-- ✅ Fallback secret -->
+    <div class="secret">
+        <strong>Manual Setup:</strong><br/>
+        If scanning doesn't work, enter this key manually:
+        <br/>
+        <code>{{secret}}</code>
+    </div>
+
+    <!-- ✅ Next step -->
+    <a href="/login" class="button">Continue to Login</a>
+
+</div>
+
+</body>
+</html>
