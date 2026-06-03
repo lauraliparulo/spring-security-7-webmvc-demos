@@ -29,7 +29,7 @@ import de.demo.handlers.CustomAuthenticationSuccessHandler;
 @Configuration
 @EnableMethodSecurity
 @EnableWebSecurity
-public class WebAuthorizationSecurityConfig {
+public class SecurityConfig {
 
 	@Autowired
 	private CustomAuthenticationSuccessHandler authenticationSuccessHandler;
