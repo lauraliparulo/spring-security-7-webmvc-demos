@@ -1,11 +1,13 @@
 package de.demo.config;
 
+import java.security.cert.X509Certificate;
 import java.util.Arrays;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.ott.OneTimeTokenService;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.authorization.AuthorizationManagerFactories;
@@ -15,6 +17,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
@@ -51,6 +54,9 @@ public class SecurityConfig {
     @Autowired
     private CustomOneTimeTokenGenerationSuccessHandler oneTimeTokenGenerationSuccessHandler;
 
+    @Autowired
+    private UserDetailsService userDetailsService;
+
     @Bean
     public AccessDeniedHandler accessDeniedHandler() {
         return new CustomAccessDeniedHandler();
@@ -68,30 +74,20 @@ public class SecurityConfig {
     @Bean(name = "securityFilterChain")
     SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
 
+
         httpSecurity
+                //X509
+                .x509(x509 -> x509.x509PrincipalExtractor(this::extractCn)
+            .   userDetailsService(userDetailsService))
                 // ✅ CSRF
                 .csrf(csrf -> csrf
                 .ignoringRequestMatchers("/h2-console/**").ignoringRequestMatchers("/login/ott", "/ott/generate"))
-                
                 // ✅ CORS
                 .cors(Customizer.withDefaults())
                 // ✅ HTTP Basic
                 .httpBasic(Customizer.withDefaults())
-                /*
-	        .httpBasic(config -> config
-	            .realmName("OTHER")
-	            .authenticationEntryPoint(customAuthenticationEntryPoint())
-	        )
-                 */
+
                 .authorizeHttpRequests(auth -> auth
-                // .requestMatchers("/admin/**").hasAllAuthorities(
-                // 	"ROLE_ADMIN",
-                // 	FactorGrantedAuthority.PASSWORD_AUTHORITY,
-                // 	FactorGrantedAuthority.OTT_AUTHORITY
-                // )
-
-                // Public
-
                 .requestMatchers(
                         "/login/**", "/otp/**", "/ott/**",
                         "/logout",
@@ -108,15 +104,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/search").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/delete/**", "/new-video").authenticated()
-                // Misc
-                //   .requestMatchers("/accessdenied", "/loginerror").authenticated()
-                 //.requestMatchers("/login/otp").hasAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY)
-                // Default
                 .anyRequest().hasAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY)
                 )
-                // 			.formLogin(Customizer.withDefaults())
-                // .oneTimeTokenLogin(Customizer.withDefaults())
-
                 .formLogin(form -> form
                 .loginPage("/login")
                 .successHandler(authenticationSuccessHandler)
@@ -135,11 +124,9 @@ public class SecurityConfig {
                 // ✅ Filters
                 .addFilterAfter(new AuthenticationLoggingFilter(), BasicAuthenticationFilter.class)
 				
-.addFilterBefore(new de.demo.filters.OttDebugFilter(),
-                 BasicAuthenticationFilter.class)
+                .addFilterBefore(new de.demo.filters.OttDebugFilter(),BasicAuthenticationFilter.class)
 
                 .addFilterAfter(new CsrfTokenLogger(), CsrfFilter.class);
-        // .addFilterBefore(new RequestValidationFilter(), BasicAuthenticationFilter.class)
 
         // ✅ Authorization
         return httpSecurity.build();
@@ -172,5 +159,21 @@ public OneTimeTokenService oneTimeTokenService() {
 //    public AccessDeniedHandler accessDenied() {
 //        return new CustomAccessDeniedExceptionHandler();
 //    }
+
+
+private String extractCn(X509Certificate cert) {
+
+    String dn = cert.getSubjectX500Principal().getName();
+
+    return Arrays.stream(dn.split(","))
+            .map(String::trim)
+            .filter(part -> part.startsWith("CN="))
+            .map(part -> part.substring(3))
+            .findFirst()
+            .orElseThrow(() ->
+                new BadCredentialsException("No CN found in certificate")
+            );
+}
+
 
 }

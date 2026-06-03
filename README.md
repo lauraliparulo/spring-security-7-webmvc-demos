@@ -41,3 +41,14 @@ Spring redirects → /login/ott
 Enter OTP → FACTOR_OTT
 ↓
 ACCESS GRANTED ✅
+
+
+## Example certificate generation for localhost
+
+.\keytool.exe -genkeypair -alias server -keyalg RSA -keystore server.p12 -storetype PKCS12   -storepass password -keypass password -dname "CN=localhost"
+
+.\keytool.exe -genkeypair -alias client   -keystore client.p12 -storetype PKCS12 -storepass password -dname "CN=admin" -keyalg RSA
+
+.\keytool.exe -export -alias client   -keystore client.p12 -file client.crt  -storepass password
+
+.\keytool.exe -import -alias client   -file client.crt  -keystore truststore.p12 -storepass password -storetype PKCS12
