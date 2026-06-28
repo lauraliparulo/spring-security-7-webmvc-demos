@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Spring Authorization Server Demo</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+        h1   { color: #3d6ab5; }
+        pre  { background: #f4f4f4; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+        .endpoint { margin-bottom: 1rem; }
+        .label { font-weight: bold; }
+        a.btn {
+            display: inline-block; margin-top: 1rem; padding: .5rem 1rem;
+            background: #3d6ab5; color: white; border-radius: 4px; text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<h1>Spring Authorization Server Demo</h1>
+<p>Welcome, <strong>{{username}}</strong>! This page is served from the form-login–protected
+   application. Below are the OAuth2 endpoints exposed by the embedded Authorization Server.</p>
+
+<h2>Well-known endpoints</h2>
+<div class="endpoint">
+    <span class="label">OIDC Discovery:</span>
+    <a href="/.well-known/openid-configuration" target="_blank">
+        /.well-known/openid-configuration
+    </a>
+</div>
+<div class="endpoint">
+    <span class="label">Authorization:</span>
+    <code>/oauth2/authorize</code>
+</div>
+<div class="endpoint">
+    <span class="label">Token:</span>
+    <code>/oauth2/token</code>
+</div>
+<div class="endpoint">
+    <span class="label">JWK Set:</span>
+    <a href="/oauth2/jwks" target="_blank">/oauth2/jwks</a>
+</div>
+<div class="endpoint">
+    <span class="label">Introspection:</span>
+    <code>/oauth2/introspect</code>
+</div>
+<div class="endpoint">
+    <span class="label">Revocation:</span>
+    <code>/oauth2/revoke</code>
+</div>
+
+<h2>Quick test – client_credentials flow (cURL)</h2>
+<pre>
+# 1. Get a token (machine-to-machine client)
+curl -s -X POST http://localhost:9000/oauth2/token \
+  -u service-client:service-secret \
+  -d "grant_type=client_credentials&scope=albums.read" | jq .
+
+# 2. Call the protected API with the token
+TOKEN="&lt;access_token_from_step_1&gt;"
+curl -H "Authorization: Bearer $TOKEN" http://localhost:9000/api/albums | jq .
+</pre>
+
+<h2>Quick test – authorization_code + PKCE flow</h2>
+<pre>
+# Use a tool such as Postman, Insomnia, or the OAuth 2.0 Playground.
+# Client ID  : albums-client
+# Secret     : albums-secret
+# Auth URL   : http://localhost:9000/oauth2/authorize
+# Token URL  : http://localhost:9000/oauth2/token
+# Scopes     : openid profile albums.read
+# Redirect   : http://127.0.0.1:8080/authorized
+</pre>
+
+<a class="btn" href="/logout">Log out</a>
+</body>
+</html>
