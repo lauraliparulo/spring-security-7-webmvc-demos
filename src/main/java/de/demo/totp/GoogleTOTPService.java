@@ -15,7 +15,7 @@ import dev.samstevens.totp.util.Utils;
 
 
 @Service
-public class TotpService {
+public class GoogleTOTPService {
 
     private final GoogleAuthenticator gAuth = new GoogleAuthenticator();
 
@@ -60,7 +60,7 @@ public class TotpService {
         try {
             image = generator.generate(data);
         } catch (QrGenerationException ex) {
-            System.getLogger(TotpService.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.getLogger(GoogleTOTPService.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
         }
 
         return Utils.getDataUriForImage(image, generator.getImageMimeType());

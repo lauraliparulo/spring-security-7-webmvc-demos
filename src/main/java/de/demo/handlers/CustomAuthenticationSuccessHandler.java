@@ -10,7 +10,7 @@ import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
-import de.demo.totp.TotpService;
+import de.demo.totp.GoogleTOTPService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -19,7 +19,7 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
 
     
     @Autowired
-    TotpService totpService;
+    GoogleTOTPService totpService;
     
     private static final Logger log =
             LoggerFactory.getLogger(CustomAuthenticationSuccessHandler.class);

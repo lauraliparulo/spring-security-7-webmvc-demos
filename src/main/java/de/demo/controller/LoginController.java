@@ -4,8 +4,6 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authentication.ott.OneTimeToken;
-import org.springframework.security.authentication.ott.OneTimeTokenAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -16,8 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import de.demo.service.CustomOneTimeTokenService;
-import de.demo.totp.TotpService;
+import de.demo.totp.GoogleTOTPService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -25,11 +22,8 @@ import jakarta.servlet.http.HttpServletResponse;
 @Controller
 public class LoginController {
 
-    @Autowired
-CustomOneTimeTokenService tokenService;
-
 @Autowired
-TotpService totpService;
+GoogleTOTPService totpService;
   
 @PostMapping("/login/otp")
 public void otp(@RequestParam String code, HttpServletRequest request, HttpServletResponse response) throws Exception {
@@ -88,15 +82,6 @@ public void generateOtt(HttpServletRequest request,
     public String login() {
         return "login"; // login.mustache
     }
-
-// @Bean
-// 	Customizer<HttpSecurity> ottLogin() {
-// 		// @formatter:off
-// 		return (http) -> http
-// 			.authorizeHttpRequests((authz) -> authz.requestMatchers("/login/otp").permitAll())
-// 			.oneTimeTokenLogin((ott) -> ott.loginPage("/login/otp"));
-// 		// @formatter:on
-// 	}
 
 }
 

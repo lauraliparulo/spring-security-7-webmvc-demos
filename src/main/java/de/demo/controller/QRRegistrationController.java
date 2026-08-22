@@ -9,15 +9,15 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import de.demo.totp.TotpService;
+import de.demo.totp.GoogleTOTPService;
 
 @Controller
 public class QRRegistrationController {
 
-    private final TotpService totpService;
+    private final GoogleTOTPService totpService;
     private final Map<String, String> secrets = new ConcurrentHashMap<>();
 
-    public QRRegistrationController(TotpService totpService) {
+    public QRRegistrationController(GoogleTOTPService totpService) {
         this.totpService = totpService;
     }
 
