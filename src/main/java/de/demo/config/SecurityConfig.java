@@ -9,8 +9,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.ott.OneTimeTokenService;
-import org.springframework.security.authorization.AuthorizationManager;
-import org.springframework.security.authorization.AuthorizationManagerFactories;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authorization.EnableMultiFactorAuthentication;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -39,8 +37,8 @@ import de.demo.service.CustomOneTimeTokenService;
 @EnableWebSecurity
 @EnableMultiFactorAuthentication(
         authorities = {
-            FactorGrantedAuthority.PASSWORD_AUTHORITY,
-            FactorGrantedAuthority.OTT_AUTHORITY
+            FactorGrantedAuthority.X509_AUTHORITY,
+            FactorGrantedAuthority.PASSWORD_AUTHORITY
         }
 )
 public class SecurityConfig {
@@ -61,15 +59,6 @@ public class SecurityConfig {
     public AccessDeniedHandler accessDeniedHandler() {
         return new CustomAccessDeniedHandler();
     }
-
-		@Bean
-	AuthorizationManager<Object> authmanager() {
-		return AuthorizationManagerFactories.multiFactor()
-			.requireFactor((f) -> f.passwordAuthority())
-			.requireFactor((f) -> f.ottAuthority())
-			.build()
-			.authenticated();
-	}
 
     @Bean(name = "securityFilterChain")
     SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
@@ -104,7 +93,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/search").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/delete/**", "/new-video").authenticated()
-                .anyRequest().hasAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY)
+                // MFA (X509 + Password) is enforced by the DefaultAuthorizationManagerFactory
+                // registered via @EnableMultiFactorAuthentication.
+                .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
                 .loginPage("/login")

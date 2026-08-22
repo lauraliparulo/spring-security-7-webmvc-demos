@@ -4,24 +4,17 @@ import java.io.IOException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.ott.GenerateOneTimeTokenRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
-import de.demo.service.CustomOneTimeTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Component
 public class CustomAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
-    
-    @Autowired
-    CustomOneTimeTokenService oneTimeTokenService;
-    
     private static final Logger log =
             LoggerFactory.getLogger(CustomAuthenticationSuccessHandler.class);
 
@@ -37,31 +30,17 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
                 .anyMatch(a -> a.getAuthority()
                         .equals(FactorGrantedAuthority.PASSWORD_AUTHORITY));
 
-        boolean hasOtt = authorities.stream()
+        boolean hasX509 = authorities.stream()
                 .anyMatch(a -> a.getAuthority()
-                        .equals(FactorGrantedAuthority.OTT_AUTHORITY));
+                        .equals(FactorGrantedAuthority.X509_AUTHORITY));
 
-  
-  log.info("✅ Authentication successful for user: {}", authentication.getName());
+        log.info("✅ Authentication successful for user: {}", authentication.getName());
         log.info("Authorities: {}", authorities);
-        log.info("hasPassword: {}, hasOTT: {}", hasPassword, hasOtt);
+        log.info("hasPassword: {}, hasX509: {}", hasPassword, hasX509);
 
-
-        // ✅ MFA logic
-        if (hasPassword && !hasOtt) {
-            // User logged in with password, needs OTP
-
-            GenerateOneTimeTokenRequest request11 = new GenerateOneTimeTokenRequest(authentication.getName());
-             oneTimeTokenService.generate(request11);
-            response.sendRedirect("/otp");
-        
-        } 
-      //  else {
- 
-        // ✅ Fully authenticated
- //       System.out.println("✅ Fully authenticated → redirecting to home");
- //       response.sendRedirect("/");
-
-        //  }
+        // ✅ MFA logic (X509 + Password). The client certificate is required at the TLS
+        // layer (client-auth=need), so FACTOR_X509 is already present once the password
+        // step succeeds -> MFA complete, send the user home.
+        response.sendRedirect("/");
     }
 }

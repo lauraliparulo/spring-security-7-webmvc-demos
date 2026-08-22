@@ -52,3 +52,13 @@ ACCESS GRANTED ✅
 .\keytool.exe -export -alias client   -keystore client.p12 -file client.crt  -storepass password
 
 .\keytool.exe -import -alias client   -file client.crt  -keystore truststore.p12 -storepass password -storetype PKCS12
+
+
+## MFA with X509 + Password
+
+`client-auth=need` is left as-is per the earlier choice (the client certificate is
+required at the TLS handshake for every request). To test:
+
+1. Import `client.p12` (CN=admin) into the browser.
+2. Hit https://localhost:8443
+3. Log in as `admin` / `pass`.
