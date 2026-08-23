@@ -11,9 +11,11 @@ import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.OAuth2AuthorizationServerConfiguration;
+import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.oidc.OidcScopes;
@@ -26,6 +28,8 @@ import org.springframework.security.oauth2.server.authorization.settings.ClientS
 import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
@@ -63,15 +67,24 @@ public class AuthorizationServerConfig {
     public SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http)
             throws Exception {
 
-        http
-            // Configure OAuth2 Authorization Server endpoints + OIDC support
-            .oauth2AuthorizationServer(as -> as.oidc(Customizer.withDefaults()));
+        OAuth2AuthorizationServerConfigurer authorizationServerConfigurer =
+            new OAuth2AuthorizationServerConfigurer();
+        RequestMatcher endpointsMatcher = authorizationServerConfigurer.getEndpointsMatcher();
 
         http
-            // Redirect to /login when authorization endpoint requires authentication
+            // Scope this chain to the OAuth2/OIDC endpoints only, so it does not shadow
+            // the application chain (AppSecurityConfig) which handles every other request.
+            .securityMatcher(endpointsMatcher)
+            .with(authorizationServerConfigurer, authorizationServer ->
+                // Enable OpenID Connect 1.0 support
+                authorizationServer.oidc(Customizer.withDefaults()))
+            .authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated())
+            // Redirect browser (text/html) requests to /login; non-browser clients
+            // (e.g. the token endpoint) still get a 401 instead of a redirect.
             .exceptionHandling(exceptions -> exceptions
-                .authenticationEntryPoint(
-                    new LoginUrlAuthenticationEntryPoint("/login")))
+                .defaultAuthenticationEntryPointFor(
+                    new LoginUrlAuthenticationEntryPoint("/login"),
+                    new MediaTypeRequestMatcher(MediaType.TEXT_HTML)))
             // Accept access tokens for User Info and/or Client Registration
             .oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults()));
 
@@ -129,7 +142,9 @@ public class AuthorizationServerConfig {
             .withId(UUID.randomUUID().toString())
             .clientId("service-client")
             .clientSecret("{noop}service-secret")
+            // Accept the client secret either via HTTP Basic or as POST body params.
             .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+            .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
             .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
             .scope("albums.read")
             .tokenSettings(TokenSettings.builder()

@@ -1,24 +1,95 @@
-# SPRING-tests-demo
+# Spring Authorization Server demo (`oauth2-server` branch)
 
-this code is based on the example found on the book "Learning Spring Boot 3.0" by Packt Publishing
+A Spring Boot 4 / Spring Security 7 application that acts as an **OAuth2 / OIDC
+Authorization Server**, an **OAuth2 Resource Server**, and a small album web app,
+all in one process.
 
+## Architecture
 
-To run the application, first make sure node, npm and the packages listed in the package.json files are installed by runing:
+Three ordered `SecurityFilterChain`s (see `de.demo.config`):
 
-> mvn generate-resources
+| Order | Bean | Scope (`securityMatcher`) | Purpose |
+|------:|------|---------------------------|---------|
+| 0 | `ResourceServerConfig` | `/api/**` | Protects the album REST API with JWT bearer tokens + scopes |
+| 1 | `AuthorizationServerConfig` | OAuth2/OIDC endpoints only | Issues authorization codes and JWT access tokens |
+| 2 | `AppSecurityConfig` | everything else | Form login for the web UI, H2 console |
 
-The install the application:
+Keys are generated in-memory at startup (`JWKSource`), so tokens do not survive a
+restart. Registered clients and users are in-memory — replace with JPA-backed
+stores for production.
 
-> mvn install
+### Users (in-memory)
 
-Then run the Application java class called "RestReactDemoApplication".
+| Username | Password | Roles |
+|----------|----------|-------|
+| `alice`  | `password` | USER |
+| `admin`  | `admin`    | USER, ADMIN |
 
-If you have the docker demon running on Ubuntu and can't run the containerized tests and you are on Ubuntu:
+### Registered clients
 
-> sudo groupadd docker
+| client_id | secret | grant types | scopes | notes |
+|-----------|--------|-------------|--------|-------|
+| `albums-client`  | `albums-secret`  | authorization_code, refresh_token | openid, profile, albums.read, albums.write | PKCE + consent required |
+| `service-client` | `service-secret` | client_credentials | albums.read | machine-to-machine |
 
-> sudo gpasswd -a $USER docker
+## Run
 
-> sudo service docker restart
+```bash
+./mvnw spring-boot:run
+```
 
-> sudo chmod 666 /var/run/docker.soc
+The server starts on **port 9000** (`server.port` in `application.properties`),
+issuer `http://localhost:9000`.
+
+> If port 9000 is unavailable on your machine, start on another port with:
+> `./mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Dserver.port=18443"`
+> (the issuer claim stays `http://localhost:9000`, which is fine for local testing).
+
+## Test
+
+Discovery document:
+
+```bash
+curl http://localhost:9000/.well-known/openid-configuration
+```
+
+### Machine-to-machine (client_credentials)
+
+```bash
+curl -u service-client:service-secret \
+  -d "grant_type=client_credentials&scope=albums.read" \
+  http://localhost:9000/oauth2/token
+```
+
+Call the protected API with the returned access token:
+
+```bash
+curl -H "Authorization: Bearer <ACCESS_TOKEN>" http://localhost:9000/api/albums
+```
+
+- `GET  /api/albums` requires scope `albums.read`  → 200
+- `POST /api/albums` requires scope `albums.write` → 403 with a read-only token
+
+### Browser (authorization_code + PKCE)
+
+`albums-client` requires PKCE, so generate a `code_verifier` / `code_challenge`
+pair, then open (all on one line):
+
+```
+http://localhost:9000/oauth2/authorize?response_type=code&client_id=albums-client&scope=openid%20albums.read&redirect_uri=http://127.0.0.1:8080/authorized&code_challenge=<CHALLENGE>&code_challenge_method=S256
+```
+
+You will be redirected to `/login`, then to the consent screen; after approving,
+the browser is redirected to the `redirect_uri` with `?code=...`. Exchange that
+code (plus the `code_verifier`) at `/oauth2/token` using HTTP Basic client auth.
+The `redirect_uri` points at a client app you provide — this repo is the
+authorization/resource server only.
+
+## Notes
+
+- `management.endpoints.web.exposure.include=health,info`; `/actuator/health` is
+  public, everything else requires a logged-in user.
+- H2 console is at `/h2-console` (permitAll for the demo).
+- Corporate network agents (e.g. Zscaler) may intercept localhost and strip the
+  `Authorization` header, which breaks `client_secret_basic`. `service-client`
+  therefore also accepts `client_secret_post` (credentials in the POST body).

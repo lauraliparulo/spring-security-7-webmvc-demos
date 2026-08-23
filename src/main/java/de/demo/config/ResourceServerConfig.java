@@ -3,6 +3,7 @@ package de.demo.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
@@ -28,7 +29,8 @@ public class ResourceServerConfig {
         http
             .securityMatcher("/api/**")
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/albums/**").hasAuthority("SCOPE_albums.read")
+                .requestMatchers(HttpMethod.GET, "/api/albums/**").hasAuthority("SCOPE_albums.read")
+                .requestMatchers(HttpMethod.POST, "/api/albums/**").hasAuthority("SCOPE_albums.write")
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults()));
