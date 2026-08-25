@@ -65,11 +65,18 @@ public class ACLSecurityConfig {
                                             LookupStrategy lookupStrategy,
                                             AclCache aclCache) {
 
-        return new JdbcMutableAclService(
+        JdbcMutableAclService service = new JdbcMutableAclService(
             dataSource,
             lookupStrategy,
             aclCache
         );
+
+        // H2 2.x no longer exposes IDENTITY/SCOPE_IDENTITY/LASTVAL consistently.
+        // For this demo app, resolve the inserted row using table-local max id.
+        service.setClassIdentityQuery("SELECT MAX(id) FROM acl_class");
+        service.setSidIdentityQuery("SELECT MAX(id) FROM acl_sid");
+
+        return service;
     }
 
     // ✅ 5. Method security integration

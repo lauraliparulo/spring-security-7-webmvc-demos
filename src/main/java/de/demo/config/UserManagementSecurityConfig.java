@@ -40,6 +40,14 @@ public class UserManagementSecurityConfig {
 		               .authorities("READ")
 		               .roles("USER")
 		               .build();
+
+		    UserDetails carol =
+		            User.builder()
+		               .username("carol")
+		               .password("{noop}password")
+		               .authorities("WRITE")
+		               .roles("USER")
+		               .build();
 		    
 		    UserDetails admin =
 		            User.builder()
@@ -48,7 +56,7 @@ public class UserManagementSecurityConfig {
 		               .roles("ADMIN")
 		               .build();
 		    	    
-		    return new InMemoryUserDetailsManager(alice,admin,bob);
+		    return new InMemoryUserDetailsManager(alice, admin, bob, carol);
 		    		  
 	  }
 	  

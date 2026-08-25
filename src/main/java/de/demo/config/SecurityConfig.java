@@ -1,7 +1,5 @@
 package de.demo.config;
 
-import static org.springframework.security.config.Customizer.withDefaults;
-
 import java.util.Arrays;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,7 +7,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
@@ -27,7 +24,6 @@ import de.demo.handlers.CustomAuthenticationFailureHandler;
 import de.demo.handlers.CustomAuthenticationSuccessHandler;
 
 @Configuration
-@EnableMethodSecurity
 @EnableWebSecurity
 public class SecurityConfig {
 
@@ -52,7 +48,7 @@ public class SecurityConfig {
 		httpSecurity
 	        // ✅ CSRF
 	        .csrf(csrf -> csrf
-	            .ignoringRequestMatchers("/h2-console/**")
+	            .ignoringRequestMatchers("/h2-console/**", "/api/**")
 	        )
 
 	        // ✅ CORS
