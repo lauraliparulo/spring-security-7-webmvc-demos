@@ -56,7 +56,8 @@ public class AlbumServiceTest {
 		// given
 		AlbumEntity album1 = new AlbumEntity("Oasis", "Def maybe", 1993, "Britpop", null);
 		AlbumEntity album2 = new AlbumEntity("Metallica", "Blackalbum", 1990, "metal", null);
-		when(repository.findAll(any(Example.class))).thenReturn(List.of(album1, album2));
+		when(repository.findAll(org.mockito.ArgumentMatchers.<Example<AlbumEntity>>any()))
+				.thenReturn(List.of(album1, album2));
 
 		// when
 		List<AlbumEntity> videos = service.search(new AlbumSearchDTO("Oasis"));

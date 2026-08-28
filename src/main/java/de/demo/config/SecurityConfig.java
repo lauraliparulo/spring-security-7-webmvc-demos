@@ -3,12 +3,10 @@ package de.demo.config;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.ott.OneTimeTokenService;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authorization.EnableMultiFactorAuthentication;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -18,19 +16,15 @@ import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
-import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import de.demo.filters.AuthenticationLoggingFilter;
 import de.demo.filters.CsrfTokenLogger;
 import de.demo.handlers.CustomAccessDeniedHandler;
 import de.demo.handlers.CustomAuthenticationFailureHandler;
 import de.demo.handlers.CustomAuthenticationSuccessHandler;
-import de.demo.handlers.CustomOneTimeTokenGenerationSuccessHandler;
-import de.demo.service.CustomOneTimeTokenService;
 
 @Configuration
 @EnableMethodSecurity
@@ -43,17 +37,17 @@ import de.demo.service.CustomOneTimeTokenService;
 )
 public class SecurityConfig {
 
-    @Autowired
-    private CustomAuthenticationSuccessHandler authenticationSuccessHandler;
+    private final CustomAuthenticationSuccessHandler authenticationSuccessHandler;
+    private final CustomAuthenticationFailureHandler authenticationFailureHandler;
+    private final UserDetailsService userDetailsService;
 
-    @Autowired
-    private CustomAuthenticationFailureHandler authenticationFailureHandler;
-
-    @Autowired
-    private CustomOneTimeTokenGenerationSuccessHandler oneTimeTokenGenerationSuccessHandler;
-
-    @Autowired
-    private UserDetailsService userDetailsService;
+    SecurityConfig(CustomAuthenticationSuccessHandler authenticationSuccessHandler,
+            CustomAuthenticationFailureHandler authenticationFailureHandler,
+            UserDetailsService userDetailsService) {
+        this.authenticationSuccessHandler = authenticationSuccessHandler;
+        this.authenticationFailureHandler = authenticationFailureHandler;
+        this.userDetailsService = userDetailsService;
+    }
 
     @Bean
     public AccessDeniedHandler accessDeniedHandler() {
@@ -66,11 +60,10 @@ public class SecurityConfig {
 
         httpSecurity
                 //X509
-                .x509(x509 -> x509.x509PrincipalExtractor(this::extractCn)
+                .x509(x509 -> x509.x509PrincipalExtractor(SecurityConfig::extractCn)
             .   userDetailsService(userDetailsService))
                 // ✅ CSRF
-                .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/h2-console/**").ignoringRequestMatchers("/login/ott", "/ott/generate"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
                 // ✅ CORS
                 .cors(Customizer.withDefaults())
                 // ✅ HTTP Basic
@@ -78,11 +71,9 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                        "/login/**", "/otp/**", "/ott/**",
+                        "/login/**",
                         "/logout",
-                        "/accessdenied",
-                        "/register",
-                        "/qr"
+                    "/accessdenied"
                 ).permitAll()
                 // Admin
 
@@ -92,7 +83,7 @@ public class SecurityConfig {
                 // Authenticated endpoints
                 .requestMatchers(HttpMethod.POST, "/search").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
-                .requestMatchers(HttpMethod.POST, "/delete/**", "/new-video").authenticated()
+                .requestMatchers(HttpMethod.POST, "/delete/**", "/new-album").authenticated()
                 // MFA (X509 + Password) is enforced by the DefaultAuthorizationManagerFactory
                 // registered via @EnableMultiFactorAuthentication.
                 .anyRequest().authenticated()
@@ -104,33 +95,16 @@ public class SecurityConfig {
                 .failureHandler(authenticationFailureHandler)
                 .permitAll()
                 )
-                .oneTimeTokenLogin(ott -> ott
-                .loginPage("/otp")
-                .tokenGenerationSuccessHandler(oneTimeTokenGenerationSuccessHandler)
-                )
                 // ✅ Exception Handling
                 .exceptionHandling(ex -> ex
                 .accessDeniedHandler(accessDeniedHandler())
                 )
-                // ✅ Filters
-                .addFilterAfter(new AuthenticationLoggingFilter(), BasicAuthenticationFilter.class)
-				
-                .addFilterBefore(new de.demo.filters.OttDebugFilter(),BasicAuthenticationFilter.class)
-
                 .addFilterAfter(new CsrfTokenLogger(), CsrfFilter.class);
 
         // ✅ Authorization
         return httpSecurity.build();
 
     }
-
-    
-@Bean
-public OneTimeTokenService oneTimeTokenService() {
-    return new CustomOneTimeTokenService();
-}
-
-
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
 
@@ -152,7 +126,7 @@ public OneTimeTokenService oneTimeTokenService() {
 //    }
 
 
-private String extractCn(X509Certificate cert) {
+    static String extractCn(X509Certificate cert) {
 
     String dn = cert.getSubjectX500Principal().getName();
 

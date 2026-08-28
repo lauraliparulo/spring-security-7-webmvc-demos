@@ -24,41 +24,32 @@ If you have the docker demon running on Ubuntu and can't run the containerized t
 > sudo chmod 666 /var/run/docker.soc
 
 
-
--------------------
-Workflow
-
-
-
-/register → generate secret
-↓
-/qr → scan QR
-↓
-/login → PASSWORD → FACTOR_PASSWORD
-↓
-Spring redirects → /login/ott
-↓
-Enter OTP → FACTOR_OTT
-↓
-ACCESS GRANTED ✅
-
-
-## Example certificate generation for localhost
-
-.\keytool.exe -genkeypair -alias server -keyalg RSA -keystore server.p12 -storetype PKCS12   -storepass password -keypass password -dname "CN=localhost"
-
-.\keytool.exe -genkeypair -alias client   -keystore client.p12 -storetype PKCS12 -storepass password -dname "CN=admin" -keyalg RSA
-
-.\keytool.exe -export -alias client   -keystore client.p12 -file client.crt  -storepass password
-
-.\keytool.exe -import -alias client   -file client.crt  -keystore truststore.p12 -storepass password -storetype PKCS12
-
-
 ## MFA with X509 + Password
 
-`client-auth=need` is left as-is per the earlier choice (the client certificate is
-required at the TLS handshake for every request). To test:
+The server requires a client certificate at the TLS handshake. The certificate CN
+must match an existing application username. The demo users are `admin`, `alice`,
+and `bob`; generate and trust a new browser client certificate with PowerShell:
 
-1. Import `client.p12` (CN=admin) into the browser.
-2. Hit https://localhost:8443
-3. Log in as `admin` / `pass`.
+```powershell
+.\scripts\new-client-certificate.ps1 -Username admin -ClientPassword "changeit123"
+```
+
+The command creates `certificates/client-admin-<timestamp>.p12` and imports its
+public certificate into `src/main/resources/truststore.p12`. Restart the application
+after running the command so embedded Tomcat reloads the truststore. For Microsoft
+Edge, install the newest generated bundle into the Windows Current User personal
+certificate store:
+
+```powershell
+.\scripts\install-client-certificate.ps1 -Username admin
+```
+
+The script securely prompts for the `ClientPassword`, replaces older certificates
+for the same username, and installs the new private-key certificate where Edge can
+use it. Restart Edge, select the new certificate when opening
+`https://localhost:8443/`, and then sign in with that user's demo application
+password: `password`. In Firefox, import the `.p12` under Settings > Privacy &
+Security > Certificates > View Certificates > Your Certificates.
+
+The generated `certificates/` directory is ignored by Git because its `.p12` files
+contain private keys.

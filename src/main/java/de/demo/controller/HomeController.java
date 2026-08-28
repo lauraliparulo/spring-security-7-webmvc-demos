@@ -59,8 +59,7 @@ public class HomeController {
     Model model, //
     Authentication authentication) {
     List<AlbumEntity> searchResults = albumService.search(search);
-    searchResults.forEach(n -> System.out.println("FOUND RECORD: "+n));
-    
+
     model.addAttribute("search", search);
     model.addAttribute("albums", searchResults);
     model.addAttribute("authentication", authentication);
