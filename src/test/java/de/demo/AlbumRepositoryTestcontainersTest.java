@@ -20,7 +20,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import de.demo.entity.album.AlbumEntity;
 import de.demo.repo.AlbumRepository;
 
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = Replace.NONE)
 @ContextConfiguration(initializers = de.demo.AlbumRepositoryTestcontainersTest.DataSourceInitializer.class)

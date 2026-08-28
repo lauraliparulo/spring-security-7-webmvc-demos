@@ -1,18 +1,18 @@
 package de.demo;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import org.mockito.Mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Example;
@@ -56,7 +56,7 @@ public class AlbumServiceTest {
 		// given
 		AlbumEntity album1 = new AlbumEntity("Oasis", "Def maybe", 1993, "Britpop", null);
 		AlbumEntity album2 = new AlbumEntity("Metallica", "Blackalbum", 1990, "metal", null);
-		when(repository.findAll(any(Example.class))).thenReturn(List.of(album1, album2));
+		when(repository.findAll(ArgumentMatchers.<Example<AlbumEntity>>any())).thenReturn(List.of(album1, album2));
 
 		// when
 		List<AlbumEntity> videos = service.search(new AlbumSearchDTO("Oasis"));

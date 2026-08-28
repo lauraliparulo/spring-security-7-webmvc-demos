@@ -2,7 +2,6 @@ package de.demo.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.ott.OneTimeToken;
 import org.springframework.security.authentication.ott.OneTimeTokenAuthenticationToken;
@@ -23,8 +22,11 @@ import jakarta.servlet.http.HttpServletResponse;
 @Controller
 public class LoginController {
 
-    @Autowired
-CustomOneTimeTokenService tokenService;
+    private final CustomOneTimeTokenService tokenService;
+
+    public LoginController(CustomOneTimeTokenService tokenService) {
+        this.tokenService = tokenService;
+    }
   
 @PostMapping("/login/otp")
 public void otp(@RequestParam String code,  HttpServletResponse response) throws Exception {

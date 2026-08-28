@@ -1,5 +1,6 @@
 package de.demo.service;
 
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,23 +19,22 @@ import org.springframework.stereotype.Component;
 public class CustomOneTimeTokenService implements OneTimeTokenService {
 
     private final Map<String, OneTimeToken> store = new ConcurrentHashMap<>();
-
-        private static final Logger log =
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final Logger log =
             LoggerFactory.getLogger(CustomOneTimeTokenService.class);
 
     @Override
     public OneTimeToken generate(GenerateOneTimeTokenRequest request) {
 
-        // ✅ your manual token
-        String tokenValue = "123456"; // or inject your own logic
+        String tokenValue = "%06d".formatted(RANDOM.nextInt(1_000_000));
 
         OneTimeToken token = new DefaultOneTimeToken(
                 tokenValue,
                 request.getUsername(),
-                Instant.now().plusSeconds(300) // expiry
+                Instant.now().plusSeconds(300)
         );
 
-        log.info("Generating OTP for user: {} -> {}", request.getUsername(), tokenValue);
+        log.info("Generated one-time token for user {}: {}", request.getUsername(), tokenValue);
         store.put(tokenValue, token);
 
         return token;

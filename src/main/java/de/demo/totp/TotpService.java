@@ -17,6 +17,7 @@ import dev.samstevens.totp.util.Utils;
 public class TotpService {
 
     private final DefaultSecretGenerator secretGenerator = new DefaultSecretGenerator();
+    private final ZxingPngQrGenerator qrGenerator = new ZxingPngQrGenerator();
 
     private final CodeVerifier verifier = new DefaultCodeVerifier(
             new DefaultCodeGenerator(),
@@ -39,14 +40,11 @@ public class TotpService {
             .issuer("MyApp")
             .build();
 
-        ZxingPngQrGenerator generator = new ZxingPngQrGenerator();
-        byte[] image = null;
         try {
-            image = generator.generate(data);
+            byte[] image = qrGenerator.generate(data);
+            return Utils.getDataUriForImage(image, qrGenerator.getImageMimeType());
         } catch (QrGenerationException ex) {
-            System.getLogger(TotpService.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            throw new IllegalStateException("Unable to generate the TOTP QR code", ex);
         }
-
-        return Utils.getDataUriForImage(image, generator.getImageMimeType());
     }
 }

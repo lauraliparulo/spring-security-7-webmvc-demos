@@ -29,16 +29,13 @@ public class HomeController {
   public String index(Model model, //
     Authentication authentication) {
 
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return "redirect:/login";
-        }
-   else {
+    if (authentication == null || !authentication.isAuthenticated()) {
+      return "redirect:/login";
+    }
 
     model.addAttribute("albums", albumService.getAlbums());
     model.addAttribute("authentication", authentication);
     return "index";
-
-    }
   }
 
   @GetMapping("/react")
@@ -59,8 +56,7 @@ public class HomeController {
     Model model, //
     Authentication authentication) {
     List<AlbumEntity> searchResults = albumService.search(search);
-    searchResults.forEach(n -> System.out.println("FOUND RECORD: "+n));
-    
+
     model.addAttribute("search", search);
     model.addAttribute("albums", searchResults);
     model.addAttribute("authentication", authentication);

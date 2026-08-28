@@ -4,7 +4,6 @@ import java.io.IOException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.ott.GenerateOneTimeTokenRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
@@ -19,12 +18,14 @@ import jakarta.servlet.http.HttpServletResponse;
 public class CustomAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
     
-    @Autowired
-    CustomOneTimeTokenService oneTimeTokenService;
+        private final CustomOneTimeTokenService oneTimeTokenService;
     
     private static final Logger log =
             LoggerFactory.getLogger(CustomAuthenticationSuccessHandler.class);
 
+        public CustomAuthenticationSuccessHandler(CustomOneTimeTokenService oneTimeTokenService) {
+                this.oneTimeTokenService = oneTimeTokenService;
+        }
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request,
