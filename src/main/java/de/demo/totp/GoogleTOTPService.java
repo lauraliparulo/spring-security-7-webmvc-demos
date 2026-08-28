@@ -33,10 +33,8 @@ public class GoogleTOTPService {
     }
 
     public boolean verifyCode(String username, String code) {
-
         String secret = userSecrets.get(username);
-
-        if (secret == null) {
+        if (secret == null || code == null || !code.matches("\\d{6}")) {
             return false;
         }
 
@@ -55,14 +53,12 @@ public class GoogleTOTPService {
             .issuer("MyApp")
             .build();
 
-        ZxingPngQrGenerator generator = new ZxingPngQrGenerator();
-        byte[] image = null;
         try {
-            image = generator.generate(data);
+            ZxingPngQrGenerator generator = new ZxingPngQrGenerator();
+            byte[] image = generator.generate(data);
+            return Utils.getDataUriForImage(image, generator.getImageMimeType());
         } catch (QrGenerationException ex) {
-            System.getLogger(GoogleTOTPService.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            throw new IllegalStateException("Unable to generate the TOTP QR code", ex);
         }
-
-        return Utils.getDataUriForImage(image, generator.getImageMimeType());
     }
 }

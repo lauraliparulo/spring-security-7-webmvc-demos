@@ -2,7 +2,6 @@ package de.demo.service;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.ExampleMatcher;
 import org.springframework.data.domain.ExampleMatcher.StringMatcher;
@@ -19,8 +18,7 @@ import jakarta.annotation.PostConstruct;
 @Service
 public class AlbumService {
 
-	@Autowired
-	private AlbumRepository repository;
+	private final AlbumRepository repository;
 
 	public AlbumService(AlbumRepository repository) {
 		this.repository = repository;

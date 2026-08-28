@@ -1,8 +1,8 @@
 package de.demo.controller;
 
+import java.io.IOException;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
@@ -22,66 +22,42 @@ import jakarta.servlet.http.HttpServletResponse;
 @Controller
 public class LoginController {
 
-@Autowired
-GoogleTOTPService totpService;
-  
-@PostMapping("/login/otp")
-public void otp(@RequestParam String code, HttpServletRequest request, HttpServletResponse response) throws Exception {
+    private final GoogleTOTPService totpService;
 
+    public LoginController(GoogleTOTPService totpService) {
+        this.totpService = totpService;
+    }
+    @PostMapping("/login/otp")
+    public void otp(@RequestParam String code, HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        if (!totpService.verifyCode(username, code)) {
+            response.sendRedirect("/otp?error");
+            return;
+        }
 
-    String username =
-        SecurityContextHolder.getContext().getAuthentication().getName();
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                username,
+                null,
+                List.of(
+                        new SimpleGrantedAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY),
+                        new SimpleGrantedAuthority(FactorGrantedAuthority.OTT_AUTHORITY)));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
 
-    boolean valid = totpService.verifyCode(username, code);
-
-    if (!valid) {
-        response.sendRedirect("/otp?error");
-        return;
+        request.getSession(true).setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                SecurityContextHolder.getContext());
+        response.sendRedirect("/");
     }
 
-    Authentication auth =
-        new UsernamePasswordAuthenticationToken(
-            username,
-            null,
-            List.of(
-                new SimpleGrantedAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY),
-                new SimpleGrantedAuthority(FactorGrantedAuthority.OTT_AUTHORITY)
-            )
-        );
-
-    SecurityContextHolder.getContext().setAuthentication(auth);
-
-    request.getSession(true).setAttribute(
-        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-        SecurityContextHolder.getContext()
-    );
-
-    response.sendRedirect("/");
-
-
-}
-
-
-     @GetMapping("/otp")
+    @GetMapping("/otp")
     public String otp2() {
-        return "otp";   // otp.mustache
+        return "otp";
     }
-
-
-    
-@PostMapping("/ott/generate")
-public void generateOtt(HttpServletRequest request,
-                        HttpServletResponse response) throws Exception {
-
-    request.getRequestDispatcher("/login/ott")
-           .forward(request, response);
-}
-
 
     @GetMapping("/login")
     public String login() {
-        return "login"; // login.mustache
+        return "login";
     }
-
 }
 
