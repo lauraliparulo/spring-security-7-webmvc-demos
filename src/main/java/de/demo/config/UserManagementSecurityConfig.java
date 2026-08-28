@@ -2,37 +2,21 @@ package de.demo.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+
+import de.demo.repo.UserAccountRepository;
 
 @Configuration
 public class UserManagementSecurityConfig {
 
     @Bean
-    public UserDetailsService inMemoryUserDetailsService(PasswordEncoder passwordEncoder) {
-        UserDetails alice = User.builder()
-                .username("alice")
-                .password(passwordEncoder.encode("password"))
-                .authorities("READ", "WRITE")
-                .roles("USER")
-                .build();
-        UserDetails bob = User.builder()
-                .username("bob")
-                .password(passwordEncoder.encode("password"))
-                .authorities("READ")
-                .roles("USER")
-                .build();
-        UserDetails admin = User.builder()
-                .username("admin")
-                .password(passwordEncoder.encode("password"))
-                .roles("ADMIN")
-                .build();
-
-        return new InMemoryUserDetailsManager(alice, admin, bob);
+    public UserDetailsService userDetailsService(UserAccountRepository userAccountRepository) {
+        return username -> userAccountRepository.findByUsername(username)
+                .map(userAccount -> userAccount.asUser())
+                .orElseThrow(() -> new UsernameNotFoundException("Unknown user: " + username));
     }
 
     @Bean

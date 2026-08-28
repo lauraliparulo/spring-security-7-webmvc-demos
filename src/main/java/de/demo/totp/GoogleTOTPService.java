@@ -1,39 +1,44 @@
 package de.demo.totp;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.warrenstrange.googleauth.GoogleAuthenticator;
-import com.warrenstrange.googleauth.GoogleAuthenticatorKey;
 
 import dev.samstevens.totp.exceptions.QrGenerationException;
 import dev.samstevens.totp.qr.QrData;
 import dev.samstevens.totp.qr.ZxingPngQrGenerator;
 import dev.samstevens.totp.util.Utils;
 
+import de.demo.entity.user.UserAccount;
+import de.demo.repo.UserAccountRepository;
+
 
 @Service
 public class GoogleTOTPService {
 
     private final GoogleAuthenticator gAuth = new GoogleAuthenticator();
+    private final UserAccountRepository userAccountRepository;
 
-    // In real apps → store in DB!
-    private final Map<String, String> userSecrets = new ConcurrentHashMap<>();
+    public GoogleTOTPService(UserAccountRepository userAccountRepository) {
+        this.userAccountRepository = userAccountRepository;
+    }
 
+    @Transactional
     public String generateSecret(String username) {
-
-        GoogleAuthenticatorKey key = gAuth.createCredentials();
-
-        String secret = key.getKey();
-        userSecrets.put(username, secret);
-
+        UserAccount userAccount = userAccountRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown user: " + username));
+        String secret = userAccount.getGoogleAuthenticatorSecret();
+        if (secret == null) {
+            secret = gAuth.createCredentials().getKey();
+            userAccount.setGoogleAuthenticatorSecret(secret);
+            userAccountRepository.saveAndFlush(userAccount);
+        }
         return secret;
     }
 
     public boolean verifyCode(String username, String code) {
-        String secret = userSecrets.get(username);
+        String secret = getSecret(username);
         if (secret == null || code == null || !code.matches("\\d{6}")) {
             return false;
         }
@@ -42,7 +47,9 @@ public class GoogleTOTPService {
     }
 
     public String getSecret(String username) {
-        return userSecrets.get(username);
+        return userAccountRepository.findByUsername(username)
+            .map(UserAccount::getGoogleAuthenticatorSecret)
+            .orElse(null);
     }
 
     public String qr(String secret, String username) {

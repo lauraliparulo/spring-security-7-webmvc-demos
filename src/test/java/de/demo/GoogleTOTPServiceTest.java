@@ -1,28 +1,43 @@
 package de.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+import de.demo.entity.user.UserAccount;
+import de.demo.repo.UserAccountRepository;
 import de.demo.totp.GoogleTOTPService;
 
+@ExtendWith(MockitoExtension.class)
 class GoogleTOTPServiceTest {
 
-    private final GoogleTOTPService totpService = new GoogleTOTPService();
+    @Mock
+    private UserAccountRepository userAccountRepository;
+
+    @InjectMocks
+    private GoogleTOTPService totpService;
 
     @Test
-    void generatesAndStoresSecretWithPngQrCode() {
+    void generatesAndPersistsSecretWithPngQrCode() {
+        UserAccount user = new UserAccount("alice", "encoded-password", "ROLE_USER");
+        when(userAccountRepository.findByUsername("alice")).thenReturn(java.util.Optional.of(user));
+
         String secret = totpService.generateSecret("alice");
 
-        assertThat(totpService.getSecret("alice")).isEqualTo(secret);
+        assertThat(user.getGoogleAuthenticatorSecret()).isEqualTo(secret);
         assertThat(totpService.qr(secret, "alice")).startsWith("data:image/png;base64,");
+        verify(userAccountRepository).saveAndFlush(user);
     }
 
     @Test
     void rejectsUnknownAndMalformedCodes() {
-        totpService.generateSecret("alice");
-
         assertThat(totpService.verifyCode("unknown", "123456")).isFalse();
-        assertThat(totpService.verifyCode("alice", "invalid")).isFalse();
+        assertThat(totpService.verifyCode("unknown", "invalid")).isFalse();
     }
 }

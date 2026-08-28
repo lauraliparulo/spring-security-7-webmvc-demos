@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.Column;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,8 +23,10 @@ public class UserAccount {
   @Id
   @GeneratedValue //
   private Long id;
+  @Column(nullable = false, unique = true)
   private String username;
   private String password;
+  private String googleAuthenticatorSecret;
   @ElementCollection(fetch = FetchType.EAGER) //
   private List<GrantedAuthority> authorities = //
     new ArrayList<>();
@@ -65,6 +68,14 @@ public class UserAccount {
 
   public void setPassword(String password) {
     this.password = password;
+  }
+
+  public String getGoogleAuthenticatorSecret() {
+    return googleAuthenticatorSecret;
+  }
+
+  public void setGoogleAuthenticatorSecret(String googleAuthenticatorSecret) {
+    this.googleAuthenticatorSecret = googleAuthenticatorSecret;
   }
 
   public List<GrantedAuthority> getAuthorities() {
