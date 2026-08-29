@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import de.demo.controller.ApiController;
 import de.demo.entity.album.AlbumEntity;
+import de.demo.entity.album.NewAlbumDTO;
 import de.demo.service.AlbumService;
 
 @WebMvcTest(controllers = ApiController.class)
@@ -29,6 +30,22 @@ public class ApiControllerTest {
   @Autowired MockMvc mvc;
 
   @MockitoBean AlbumService albumService;
+
+  @Test
+  @WithMockUser(username = "alice", roles = "USER")
+  void createAlbumShouldAssignTheAuthenticatedUserAsOwner() throws Exception {
+    AlbumEntity album = new AlbumEntity("Def Leppard", "Hysteria", 1987, "rock", "alice");
+    when(albumService.create(any(NewAlbumDTO.class), any())).thenReturn(album);
+
+    mvc.perform(post("/api/albums")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"artist\":\"Def Leppard\",\"title\":\"Hysteria\",\"yearOfRelease\":1987,\"genre\":\"rock\"}")
+        .with(csrf()))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.username", is("alice")));
+
+    verify(albumService).create(new NewAlbumDTO("Def Leppard", "Hysteria", 1987, "rock"), "alice");
+  }
 
   @Test
   @WithMockUser(username = "alice", roles = "USER")

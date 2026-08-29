@@ -18,6 +18,8 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Example;
+import org.springframework.security.acls.domain.BasePermission;
+import org.springframework.security.acls.domain.PrincipalSid;
 import org.springframework.security.acls.jdbc.JdbcMutableAclService;
 import org.springframework.security.acls.model.AccessControlEntry;
 import org.springframework.security.acls.model.MutableAcl;
@@ -33,72 +35,66 @@ import de.demo.service.AlbumService;
 @Import(TestConfiguration.class)
 public class AlbumServiceTest {
 
-	AlbumService service;
+    AlbumService service;
 
-	@Mock
-	AlbumRepository repository;
+    @Mock
+    AlbumRepository repository;
 
-	@Mock
-	JdbcMutableAclService aclService;
+    @Mock
+    JdbcMutableAclService aclService;
 
-	@Mock
-	MutableAcl acl;
+    @Mock
+    MutableAcl acl;
 
-	@Mock
-	AccessControlEntry entry;
+    @Mock
+    AccessControlEntry entry;
 
-	@BeforeEach
-	@SuppressWarnings("unused")
-	void setUp() {
-		this.service = new AlbumService(repository, aclService);
-	}
+    @BeforeEach
+    void setUp() {
+        service = new AlbumService(repository, aclService);
+    }
 
-	@Test
-	void getVideosShouldReturnAll() {
-		// given
-		AlbumEntity album1 = new AlbumEntity("Oasis", "Def maybe", 1993, "Britpop", null);
-		AlbumEntity album2 = new AlbumEntity("Metallica", "Blackalbum", 1990, "metal", null);
-		when(repository.findAll()).thenReturn(List.of(album1, album2));
+    @Test
+    void getAlbumsShouldReturnAll() {
+        var album1 = new AlbumEntity("Oasis", "Def maybe", 1993, "Britpop", null);
+        var album2 = new AlbumEntity("Metallica", "Blackalbum", 1990, "metal", null);
+        when(repository.findAll()).thenReturn(List.of(album1, album2));
 
-		// when
-		List<AlbumEntity> albums = service.getAlbums();
+        var albums = service.getAlbums();
 
-		// then
-		assertThat(albums).containsExactly(album1, album2);
-	}
+        assertThat(albums).containsExactly(album1, album2);
+    }
 
-	@Test
-	void searchShouldReturnASubset() {
-		// given
-		AlbumEntity album1 = new AlbumEntity("Oasis", "Def maybe", 1993, "Britpop", null);
-		AlbumEntity album2 = new AlbumEntity("Metallica", "Blackalbum", 1990, "metal", null);
-		when(repository.findAll(org.mockito.ArgumentMatchers.<Example<AlbumEntity>>any()))
-				.thenReturn(List.of(album1, album2));
+    @Test
+    void searchShouldReturnMatchingAlbums() {
+        var album1 = new AlbumEntity("Oasis", "Def maybe", 1993, "Britpop", null);
+        var album2 = new AlbumEntity("Metallica", "Blackalbum", 1990, "metal", null);
+        when(repository.findAll(org.mockito.ArgumentMatchers.<Example<AlbumEntity>>any()))
+                .thenReturn(List.of(album1, album2));
 
-		// when
-		List<AlbumEntity> videos = service.search(new AlbumSearchDTO("Oasis"));
+        var albums = service.search(new AlbumSearchDTO("Oasis"));
 
-		// then
-		assertThat(videos).containsExactly(album1,album2);
-	}
+        assertThat(albums).containsExactly(album1, album2);
+    }
 
-	@Test
-	void creatingANewVideoShouldReturnTheSameData() {
-		// given
-		AlbumEntity persisted = new AlbumEntity("megadeth", "peace sells", 1986, "metal", "alice");
-		persisted.setId(1L);
-		given(repository.saveAndFlush(any(AlbumEntity.class))) //
-				.willReturn(persisted);
-		given(aclService.createAcl(any())).willReturn(acl);
+    @Test
+    void creatingAlbumShouldAssignAllOwnerPermissions() {
+        var persisted = new AlbumEntity("megadeth", "peace sells", 1986, "metal", "alice");
+        persisted.setId(1L);
+		given(repository.saveAndFlush(any(AlbumEntity.class))).willReturn(persisted);
+        given(aclService.createAcl(any())).willReturn(acl);
 
-		// when
-		AlbumEntity newAlbum = service.create(new NewAlbumDTO("megadeth", "peace sells", 1986, "metal"), "alice");
+        var newAlbum = service.create(new NewAlbumDTO("megadeth", "peace sells", 1986, "metal"), "alice");
 
-		// then
-//    assertThat(newVideo.getName()).isEqualTo("name");
-		assertThat(newAlbum.getArtist()).isEqualTo("megadeth");
-		assertThat(newAlbum.getUsername()).isEqualTo("alice");
-	}
+        assertThat(newAlbum.getArtist()).isEqualTo("megadeth");
+        assertThat(newAlbum.getUsername()).isEqualTo("alice");
+        verify(acl).setOwner(new PrincipalSid("alice"));
+        verify(acl).insertAce(0, BasePermission.READ, new PrincipalSid("alice"), true);
+        verify(acl).insertAce(1, BasePermission.WRITE, new PrincipalSid("alice"), true);
+        verify(acl).insertAce(2, BasePermission.DELETE, new PrincipalSid("alice"), true);
+        verify(acl).insertAce(3, BasePermission.ADMINISTRATION, new PrincipalSid("alice"), true);
+        verify(aclService).updateAcl(acl);
+    }
 
 	@Test
 	void deletingAVideoShouldWork() {

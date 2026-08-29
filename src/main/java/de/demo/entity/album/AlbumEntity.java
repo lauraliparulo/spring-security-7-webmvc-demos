@@ -8,50 +8,31 @@ import jakarta.persistence.Id;
 @Entity
 public class AlbumEntity {
 
-  private @Id @GeneratedValue Long id;
+  @Id
+  @GeneratedValue
+  private Long id;
   private String title;
   private String artist;
   private String username;
   private int yearOfRelease;
   private String description;
 
-  @Column(nullable = false) 
+  @Column(nullable = false)
   private String genre;
 
-  public String getGenre() {
-	return genre;
-}
+  public AlbumEntity() {
+    this(null, null, 0, null, null);
+  }
 
+  public AlbumEntity(String artist, String title, int yearOfRelease, String genre, String username) {
+    this.username = username;
+    this.title = title;
+    this.artist = artist;
+    this.yearOfRelease = yearOfRelease;
+    this.genre = genre;
+  }
 
-public void setGenre(String genre) {
-	this.genre = genre;
-}
-
-
-public void setYearOfRelease(int yearOfRelease) {
-	this.yearOfRelease = yearOfRelease;
-}
-
-
-public  AlbumEntity() {
-	    this(null, null,0, null,null);
-	  }
-
-	  
-  public AlbumEntity( String artist,String title, int yearOfRelease, String genre, String username) {
-	  this.id = null;
-	  this.username = username;
-	this.title = title;
-	this.artist = artist;
-	this.yearOfRelease = yearOfRelease;
-	this.genre = genre;
-}
-
-
-
-
-
-public Long getId() {
+  public Long getId() {
     return id;
   }
 
@@ -59,49 +40,47 @@ public Long getId() {
     this.id = id;
   }
 
-
-
   public String getUsername() {
-	return username;
-}
+    return username;
+  }
 
+  public void setUsername(String username) {
+    this.username = username;
+  }
 
-public void setUsername(String username) {
-	this.username = username;
-}
+  public String getTitle() {
+    return title;
+  }
 
+  public void setTitle(String title) {
+    this.title = title;
+  }
 
-public String getTitle() {
-	return title;
-}
+  public String getArtist() {
+    return artist;
+  }
 
+  public void setArtist(String artist) {
+    this.artist = artist;
+  }
 
-public void setTitle(String title) {
-	this.title = title;
-}
+  public Integer getYearOfRelease() {
+    return yearOfRelease;
+  }
 
+  public void setYearOfRelease(int yearOfRelease) {
+    this.yearOfRelease = yearOfRelease;
+  }
 
-public String getArtist() {
-	return artist;
-}
+  public String getGenre() {
+    return genre;
+  }
 
+  public void setGenre(String genre) {
+    this.genre = genre;
+  }
 
-public void setArtist(String artist) {
-	this.artist = artist;
-}
-
-
-public Integer getYearOfRelease() {
-	return yearOfRelease;
-}
-
-
-public void setYearOfRelease(Integer yearOfRelease) {
-	this.yearOfRelease = yearOfRelease;
-}
-
-
-public String getDescription() {
+  public String getDescription() {
     return description;
   }
 

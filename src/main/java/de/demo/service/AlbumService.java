@@ -14,9 +14,7 @@ import org.springframework.security.acls.domain.ObjectIdentityImpl;
 import org.springframework.security.acls.domain.PrincipalSid;
 import org.springframework.security.acls.jdbc.JdbcMutableAclService;
 import org.springframework.security.acls.model.MutableAcl;
-import org.springframework.security.acls.model.ObjectIdentity;
 import org.springframework.security.acls.model.Permission;
-import org.springframework.security.acls.model.Sid;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -36,8 +34,7 @@ public class AlbumService {
     private final AlbumRepository repository;
     private final JdbcMutableAclService aclService;
 
-    public AlbumService(AlbumRepository repository,
-            JdbcMutableAclService aclService) {
+    public AlbumService(AlbumRepository repository, JdbcMutableAclService aclService) {
         this.repository = repository;
         this.aclService = aclService;
     }
@@ -74,7 +71,7 @@ public class AlbumService {
     @Transactional
     public AlbumEntity create(NewAlbumDTO newAlbum, String username) {
 
-        AlbumEntity saved = repository.saveAndFlush(
+        var saved = repository.saveAndFlush(
                 new AlbumEntity(
                         newAlbum.artist(),
                         newAlbum.title(),
@@ -90,84 +87,67 @@ public class AlbumService {
     }
 
     public List<AlbumEntity> search(AlbumSearchDTO search) {
-        AlbumEntity probe = new AlbumEntity();
+        var probe = new AlbumEntity();
         if (StringUtils.hasText(search.value())) {
             probe.setTitle(search.value());
             probe.setArtist(search.value());
             probe.setDescription(search.value());
         }
-        Example<AlbumEntity> example = Example.of(probe, //
+        var example = Example.of(probe, //
                 ExampleMatcher.matchingAny() //
                         .withIgnoreCase() //
                         .withStringMatcher(StringMatcher.CONTAINING));
         return repository.findAll(example);
     }
+    @PreAuthorize("hasPermission(#albumId, 'de.demo.entity.album.AlbumEntity', 'DELETE')")
+    public void delete(Long albumId) {
+        repository.findById(albumId)
+                .ifPresentOrElse(repository::delete,
+                        () -> {
+                            throw new RuntimeException("No album at " + albumId);
+                        });
+    }
 
+    @PreAuthorize("hasPermission(#id, 'de.demo.entity.album.AlbumEntity', 'READ')")
+    public AlbumEntity get(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("No album"));
+    }
 
-@PreAuthorize("hasPermission(#albumId, 'de.demo.entity.album.AlbumEntity', 'DELETE')")
-public void delete(Long albumId) {
+    @PreAuthorize("hasPermission(#album.id, 'de.demo.entity.album.AlbumEntity', 'WRITE')")
+    @Transactional
+    public AlbumEntity update(AlbumEntity album) {
+        return repository.save(album);
+    }
 
-    repository.findById(albumId)
-        .map(a -> {
-            repository.delete(a);
-            return true;
-        })
-        .orElseThrow(() -> new RuntimeException("No album at " + albumId));
-}
+    @PreAuthorize("hasPermission(#albumId, 'de.demo.entity.album.AlbumEntity', 'ADMINISTRATION')")
+    @Transactional
+    public void share(Long albumId, String username, String permission) {
+        var grantedPermission = parsePermission(permission);
+        var objectIdentity = new ObjectIdentityImpl(AlbumEntity.class, albumId);
+        var acl = (MutableAcl) aclService.readAclById(objectIdentity);
+        var recipient = new PrincipalSid(username);
 
+        acl.insertAce(acl.getEntries().size(), grantedPermission, recipient, true);
+        aclService.updateAcl(acl);
+    }
 
-
-	
-@PreAuthorize("hasPermission(#id, 'de.demo.entity.album.AlbumEntity', 'READ')")
-public AlbumEntity get(Long id) {
-    return repository.findById(id)
-        .orElseThrow(() -> new RuntimeException("No album"));
-}
-
-
-@PreAuthorize("hasPermission(#album.id, 'de.demo.entity.album.AlbumEntity', 'WRITE')")
-@Transactional
-public AlbumEntity update(AlbumEntity album) {
-    return repository.save(album);
-}
-
-@PreAuthorize("hasPermission(#albumId, 'de.demo.entity.album.AlbumEntity', 'ADMINISTRATION')")
-@Transactional
-public void share(Long albumId, String username, String permission) {
-    Permission grantedPermission = parsePermission(permission);
-
-    ObjectIdentity oid = new ObjectIdentityImpl(AlbumEntity.class, albumId);
-    MutableAcl acl = (MutableAcl) aclService.readAclById(oid);
-
-    Sid recipient = new PrincipalSid(username);
-    acl.insertAce(acl.getEntries().size(), grantedPermission, recipient, true);
-
-    aclService.updateAcl(acl);
-}
-
-private Permission parsePermission(String permission) {
-    String normalized = permission == null ? "" : permission.trim().toUpperCase(Locale.ROOT);
-    return switch (normalized) {
-        case "READ" -> BasePermission.READ;
-        case "WRITE" -> BasePermission.WRITE;
-        case "DELETE" -> BasePermission.DELETE;
-        case "ADMINISTRATION", "ADMIN" -> BasePermission.ADMINISTRATION;
-        default -> throw new IllegalArgumentException("Unsupported permission: " + permission);
-    };
-}
-
-
+    private static Permission parsePermission(String permission) {
+        var normalized = permission == null ? "" : permission.trim().toUpperCase(Locale.ROOT);
+        return switch (normalized) {
+            case "READ" -> BasePermission.READ;
+            case "WRITE" -> BasePermission.WRITE;
+            case "DELETE" -> BasePermission.DELETE;
+            case "ADMINISTRATION", "ADMIN" -> BasePermission.ADMINISTRATION;
+            default -> throw new IllegalArgumentException("Unsupported permission: " + permission);
+        };
+    }
     private void createAcl(AlbumEntity album, String username) {
-
-        ObjectIdentity oid
-                = new ObjectIdentityImpl(AlbumEntity.class, album.getId());
-
-        MutableAcl acl = aclService.createAcl(oid);
-
-        Sid owner = new PrincipalSid(username);
+        var objectIdentity = new ObjectIdentityImpl(AlbumEntity.class, album.getId());
+        var acl = aclService.createAcl(objectIdentity);
+        var owner = new PrincipalSid(username);
         acl.setOwner(owner);
 
-        // ✅ Owner permissions
         acl.insertAce(0, BasePermission.READ, owner, true);
         acl.insertAce(1, BasePermission.WRITE, owner, true);
         acl.insertAce(2, BasePermission.DELETE, owner, true);

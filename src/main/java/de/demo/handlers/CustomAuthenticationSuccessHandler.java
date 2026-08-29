@@ -13,20 +13,8 @@ import jakarta.servlet.http.HttpServletResponse;
 public class CustomAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
     @Override
-    public void onAuthenticationSuccess(HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse, Authentication authentication) throws IOException {
-        var authorities = authentication.getAuthorities();
-
-        var auth = authorities.stream()
-                    //.filter(a -> a.getAuthority().equals("READ"))
-                    .findFirst();
-        
-        System.out.println("AUTH -- "+auth.toString());
-       httpServletResponse.sendRedirect("/");
-        
-//        if (auth.isPresent()) {
-//            httpServletResponse.sendRedirect("/");
-//        } else {
-//            httpServletResponse.sendRedirect("/error");
-//        }
+    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
+            Authentication authentication) throws IOException {
+        response.sendRedirect("/");
     }
 }

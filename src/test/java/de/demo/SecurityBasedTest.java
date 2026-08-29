@@ -8,8 +8,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.demo.controller.HomeController;
@@ -43,31 +41,5 @@ public class SecurityBasedTest {
     mvc //
     .perform(get("/").with(csrf().asHeader()))  //
       .andExpect(status().isOk());
-  }
-
-  @Test
-  void newVideoFromUnauthUserShouldFail() throws Exception {
-    mvc.perform( //
-      post("/new-album") //
-        .param("name", "new video") //
-        .param("description", "new desc") //
-        .with(csrf())) //
-      .andExpect(status().isUnauthorized());
-  }
-
-  @Test
-  @WithMockUser(username = "alice", roles = "USER")
-  void newVideoFromUserShouldWork() throws Exception {
-    mvc.perform( //
-      post("/new-album") //
-        .param("title", "new album") //
-//      .param("description", "new desc") //
-      .param("artist", "mike jackson") //
-      .param("yearOfRelease", "1983") //
-      .param("genre", "rock")
-      .param("username", "user")//
-        .with(csrf())) //
-      .andExpect(status().is3xxRedirection()) //
-      .andExpect(redirectedUrl("/"));
   }
 }

@@ -1,11 +1,9 @@
 package de.demo.config;
 
-import java.util.Arrays;
+import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -27,100 +25,50 @@ import de.demo.handlers.CustomAuthenticationSuccessHandler;
 @EnableWebSecurity
 public class SecurityConfig {
 
-	@Autowired
-	private CustomAuthenticationSuccessHandler authenticationSuccessHandler;
+    private final CustomAuthenticationSuccessHandler authenticationSuccessHandler;
+    private final CustomAuthenticationFailureHandler authenticationFailureHandler;
 
-	@Autowired
-	private CustomAuthenticationFailureHandler authenticationFailureHandler;
-	
-	
-	@Bean
-	public AccessDeniedHandler accessDeniedHandler() {
-	   return new CustomAccessDeniedHandler();
-	}
-	
-	 
-	@Bean(name = "securityFilterChain")
-	SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
+    public SecurityConfig(CustomAuthenticationSuccessHandler authenticationSuccessHandler,
+            CustomAuthenticationFailureHandler authenticationFailureHandler) {
+        this.authenticationSuccessHandler = authenticationSuccessHandler;
+        this.authenticationFailureHandler = authenticationFailureHandler;
+    }
 
+    @Bean
+    public AccessDeniedHandler accessDeniedHandler() {
+        return new CustomAccessDeniedHandler();
+    }
 
+    @Bean(name = "securityFilterChain")
+    SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
+        httpSecurity
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**", "/api/**"))
+            .cors(Customizer.withDefaults())
+            .httpBasic(Customizer.withDefaults())
+            .formLogin(form -> form
+                .successHandler(authenticationSuccessHandler)
+                .failureHandler(authenticationFailureHandler))
+            .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(accessDeniedHandler()))
+            .addFilterAfter(new AuthenticationLoggingFilter(), BasicAuthenticationFilter.class)
+            .addFilterAfter(new CsrfTokenLogger(), CsrfFilter.class)
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/login", "/logout").permitAll()
+                .requestMatchers("/admin", "/actuator/**", "/h2-console/**").hasRole("ADMIN")
+                .requestMatchers("/accessdenied", "/loginerror", "/api/**").authenticated()
+                .anyRequest().authenticated());
 
-		httpSecurity
-	        // ✅ CSRF
-	        .csrf(csrf -> csrf
-	            .ignoringRequestMatchers("/h2-console/**", "/api/**")
-	        )
+        return httpSecurity.build();
+    }
 
-	        // ✅ CORS
-	        .cors(Customizer.withDefaults())
-
-	        // ✅ HTTP Basic
-	        .httpBasic(Customizer.withDefaults())
-	        /*
-	        .httpBasic(config -> config
-	            .realmName("OTHER")
-	            .authenticationEntryPoint(customAuthenticationEntryPoint())
-	        )
-	        */
-
-	        // ✅ Form Login
-	        .formLogin(form -> form
-	            .successHandler(authenticationSuccessHandler)
-	            .failureHandler(authenticationFailureHandler)
-	        )
-
-	        // ✅ Exception Handling
-	        .exceptionHandling(ex -> ex
-	            .accessDeniedHandler(accessDeniedHandler())
-	        )
-
-	        // ✅ Filters
-	        .addFilterAfter(new AuthenticationLoggingFilter(), BasicAuthenticationFilter.class)
-	        .addFilterAfter(new CsrfTokenLogger(), CsrfFilter.class)
-	        // .addFilterBefore(new RequestValidationFilter(), BasicAuthenticationFilter.class)
-
-	        // ✅ Authorization
-	        .authorizeHttpRequests(auth -> auth
-
-	            // Public
-	            .requestMatchers("/login", "/logout").permitAll()
-
-	            // Admin
-	            .requestMatchers("/admin", "/actuator/**").hasRole("ADMIN")
-	            .requestMatchers("/h2-console/**").hasRole("ADMIN")
-
-	            // Authenticated endpoints
-	            .requestMatchers(HttpMethod.POST, "/search").authenticated()
-	            .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
-	            .requestMatchers(HttpMethod.POST, "/delete/**", "/new-video").authenticated()
-
-	            // Misc
-	            .requestMatchers("/accessdenied", "/loginerror").authenticated()
-
-	            // Default
-	            .anyRequest().authenticated()
-	        );
-
-	    return httpSecurity.build();
-
-	}
-	
-	@Bean
-	CorsConfigurationSource corsConfigurationSource() {
-		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOrigins(Arrays.asList("https://example.com"));
-		configuration.setAllowedMethods(Arrays.asList("GET","POST"));
-		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", configuration);
-		return source;
-	}
-//	
-//	@Bean
-//    public AccessDeniedHandler accessDenied() {
-//        return new CustomAccessDeniedExceptionHandler();
-//    }
-	
-	
+    @Bean
+    CorsConfigurationSource corsConfigurationSource() {
+        var configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of("https://example.com"));
+        configuration.setAllowedMethods(List.of("GET", "POST"));
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
 }
 
 	
