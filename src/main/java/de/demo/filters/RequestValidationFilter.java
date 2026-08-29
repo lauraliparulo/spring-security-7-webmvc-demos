@@ -12,17 +12,17 @@ import jakarta.servlet.http.HttpServletResponse;
 
 public class RequestValidationFilter implements Filter {
 
-	@Override
-	public void doFilter(ServletRequest request, ServletResponse response, FilterChain filterChain)
-			throws IOException, ServletException {
-		var httpRequest = (HttpServletRequest) request;
-		var httpResponse = (HttpServletResponse) response;
-		String requestId = httpRequest.getHeader("Request-Id");
-		if (requestId == null || requestId.isBlank()) {
-			httpResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			return;
-		}
+    @Override
+    public void doFilter(ServletRequest request, ServletResponse response, FilterChain filterChain)
+            throws IOException, ServletException {
+        var httpRequest = (HttpServletRequest) request;
+        var httpResponse = (HttpServletResponse) response;
+        var requestId = httpRequest.getHeader("Request-Id");
+        if (requestId == null || requestId.isBlank()) {
+            httpResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
 
-		filterChain.doFilter(request, response);
-	}
+        filterChain.doFilter(request, response);
+    }
 }

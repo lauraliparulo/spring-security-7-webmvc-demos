@@ -38,14 +38,8 @@ stores for production.
 ./mvnw spring-boot:run
 ```
 
-The server starts on **port 9000** (`server.port` in `application.properties`),
-issuer `http://localhost:9000`.
-
-> If port 9000 is unavailable on your machine (some agents/tools reserve it),
-> start on another port, e.g. 9001:
-> `./mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Dserver.port=9001"`
-> The issuer claim stays `http://localhost:9000` regardless of the listen port,
-> which is fine for local testing. The examples below use port 9001.
+The server starts on **port 8080** (`server.port` in `application.properties`),
+issuer `http://localhost:8080`.
 
 ## Test
 
@@ -56,11 +50,11 @@ do not work there — use the `Invoke-RestMethod` form (or call `curl.exe` expli
 Discovery document:
 
 ```bash
-curl http://localhost:9001/.well-known/openid-configuration
+curl http://localhost:8080/.well-known/openid-configuration
 ```
 
 ```powershell
-Invoke-RestMethod http://localhost:9001/.well-known/openid-configuration
+Invoke-RestMethod http://localhost:8080/.well-known/openid-configuration
 ```
 
 ### Machine-to-machine (client_credentials)
@@ -70,13 +64,13 @@ Request a token — bash:
 ```bash
 curl -u service-client:service-secret \
   -d "grant_type=client_credentials&scope=albums.read" \
-  http://localhost:9001/oauth2/token
+  http://localhost:8080/oauth2/token
 ```
 
 PowerShell (uses `client_secret_post`, which also avoids header-stripping proxies):
 
 ```powershell
-$resp = Invoke-RestMethod -Uri http://localhost:9001/oauth2/token -Method Post -Body @{
+$resp = Invoke-RestMethod -Uri http://localhost:8080/oauth2/token -Method Post -Body @{
   grant_type    = 'client_credentials'
   client_id     = 'service-client'
   client_secret = 'service-secret'
@@ -88,13 +82,13 @@ $resp.access_token
 Call the protected API with the returned access token — bash:
 
 ```bash
-curl -H "Authorization: Bearer <ACCESS_TOKEN>" http://localhost:9001/api/albums
+curl -H "Authorization: Bearer <ACCESS_TOKEN>" http://localhost:8080/api/albums
 ```
 
 PowerShell:
 
 ```powershell
-Invoke-RestMethod -Uri http://localhost:9001/api/albums -Headers @{ Authorization = "Bearer $($resp.access_token)" }
+Invoke-RestMethod -Uri http://localhost:8080/api/albums -Headers @{ Authorization = "Bearer $($resp.access_token)" }
 ```
 
 - `GET  /api/albums` requires scope `albums.read`  → 200
@@ -106,7 +100,7 @@ Invoke-RestMethod -Uri http://localhost:9001/api/albums -Headers @{ Authorizatio
 pair, then open (all on one line):
 
 ```
-http://localhost:9001/oauth2/authorize?response_type=code&client_id=albums-client&scope=openid%20albums.read&redirect_uri=http://127.0.0.1:8080/authorized&code_challenge=<CHALLENGE>&code_challenge_method=S256
+http://localhost:8080/oauth2/authorize?response_type=code&client_id=albums-client&scope=openid%20albums.read&redirect_uri=http://127.0.0.1:8080/authorized&code_challenge=<CHALLENGE>&code_challenge_method=S256
 ```
 
 You will be redirected to `/login`, then to the consent screen; after approving,
@@ -130,6 +124,6 @@ authorization/resource server only.
 
 Powershell
 
- $resp = Invoke-RestMethod -Uri http://localhost:9001/oauth2/token -Method Post -Body @{ grant_type='client_credentials'; client_id='service-client'; client_secret='service-secret'; scope='albums.read' }; $resp.access_token
+ $resp = Invoke-RestMethod -Uri http://localhost:8080/oauth2/token -Method Post -Body @{ grant_type='client_credentials'; client_id='service-client'; client_secret='service-secret'; scope='albums.read' }; $resp.access_token
 
- Invoke-RestMethod -Uri http://localhost:9001/api/albums -Headers @{ Authorization = "Bearer $($resp.access_token)" }
+ Invoke-RestMethod -Uri http://localhost:8080/api/albums -Headers @{ Authorization = "Bearer $($resp.access_token)" }

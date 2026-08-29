@@ -14,13 +14,15 @@ import jakarta.servlet.ServletResponse;
 
 public class CsrfTokenLogger implements Filter {
 
-    private Logger logger =
-                LoggerFactory.getLogger(CsrfTokenLogger.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CsrfTokenLogger.class);
 
     @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain filterChain) throws IOException, ServletException {
-        CsrfToken token = (CsrfToken) request.getAttribute("_csrf");;
-        logger.info("CSRF token " + token.getToken());
+    public void doFilter(ServletRequest request, ServletResponse response, FilterChain filterChain)
+            throws IOException, ServletException {
+        var token = (CsrfToken) request.getAttribute("_csrf");
+        if (token != null) {
+            LOGGER.debug("CSRF token is present");
+        }
 
         filterChain.doFilter(request, response);
     }

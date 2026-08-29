@@ -1,37 +1,36 @@
 package de.demo.pwencoders;
 
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 public class Sha512PasswordEncoder implements PasswordEncoder {
 
-	  @Override
-	  public String encode(CharSequence rawPassword) {
-	    return hashWithSHA512(rawPassword.toString());
-	  }
+    private static final HexFormat HEX_FORMAT = HexFormat.of();
 
-	  @Override
-	  public boolean matches(
-	      CharSequence rawPassword, String encodedPassword) {
-	    String hashedPassword = encode(rawPassword);
-	    return encodedPassword.equals(hashedPassword);
-	  }
+    @Override
+    public String encode(CharSequence rawPassword) {
+        return hashWithSha512(rawPassword.toString());
+    }
 
-	  private String hashWithSHA512(String input) {
-	    StringBuilder result = new StringBuilder();
-	    try {
-	      MessageDigest md = MessageDigest.getInstance("SHA-512");
-	      md.update("salt".getBytes());
+    @Override
+    public boolean matches(CharSequence rawPassword, String encodedPassword) {
+        return MessageDigest.isEqual(
+                encode(rawPassword).getBytes(StandardCharsets.US_ASCII),
+                encodedPassword.getBytes(StandardCharsets.US_ASCII));
+    }
 
-	      byte [] digested = md.digest(input.getBytes());
-	      for (int i = 0; i < digested.length; i++) {
-	        result.append(Integer.toHexString(0xFF & digested[i]));
-	      }
-	    } catch (NoSuchAlgorithmException e) {
-	      throw new RuntimeException("Bad algorithm");
-	    }
-	    return result.toString();
-	  }
+    private String hashWithSha512(String input) {
+        try {
+            var messageDigest = MessageDigest.getInstance("SHA-512");
+            messageDigest.update("salt".getBytes(StandardCharsets.UTF_8));
+            return HEX_FORMAT.formatHex(messageDigest.digest(input.getBytes(StandardCharsets.UTF_8)));
+        }
+        catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-512 must be available in the JDK", exception);
+        }
+    }
 }

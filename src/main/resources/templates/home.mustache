@@ -51,13 +51,13 @@
 <h2>Quick test – client_credentials flow (cURL)</h2>
 <pre>
 # 1. Get a token (machine-to-machine client)
-curl -s -X POST http://localhost:9000/oauth2/token \
+curl -s -X POST http://localhost:8080/oauth2/token \
   -u service-client:service-secret \
   -d "grant_type=client_credentials&scope=albums.read" | jq .
 
 # 2. Call the protected API with the token
 TOKEN="&lt;access_token_from_step_1&gt;"
-curl -H "Authorization: Bearer $TOKEN" http://localhost:9000/api/albums | jq .
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/albums | jq .
 </pre>
 
 <h2>Quick test – authorization_code + PKCE flow</h2>
@@ -65,8 +65,8 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:9000/api/albums | jq .
 # Use a tool such as Postman, Insomnia, or the OAuth 2.0 Playground.
 # Client ID  : albums-client
 # Secret     : albums-secret
-# Auth URL   : http://localhost:9000/oauth2/authorize
-# Token URL  : http://localhost:9000/oauth2/token
+# Auth URL   : http://localhost:8080/oauth2/authorize
+# Token URL  : http://localhost:8080/oauth2/token
 # Scopes     : openid profile albums.read
 # Redirect   : http://127.0.0.1:8080/authorized
 </pre>

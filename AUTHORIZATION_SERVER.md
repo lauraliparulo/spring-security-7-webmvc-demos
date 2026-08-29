@@ -26,19 +26,19 @@ Order 2  AppSecurityConfig          → /**              (form login)
 ```bash
 # Start the application (authorization server + web app on the same port)
 ./mvnw spring-boot:run
-# Default port: 9000  (see application.properties)
+# Default port: 8080  (see application.properties)
 ```
 
 ### Flow 1 – machine-to-machine (client_credentials)
 
 ```bash
 # 1. Obtain a token
-TOKEN=$(curl -s -X POST http://localhost:9000/oauth2/token \
+TOKEN=$(curl -s -X POST http://localhost:8080/oauth2/token \
   -u service-client:service-secret \
   -d "grant_type=client_credentials&scope=albums.read" | jq -r .access_token)
 
 # 2. Call the protected API
-curl -H "Authorization: Bearer $TOKEN" http://localhost:9000/api/albums | jq .
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/albums | jq .
 ```
 
 ### Flow 2 – browser / authorization code + PKCE
@@ -49,8 +49,8 @@ Use Postman, Insomnia, or the [OAuth 2.0 Playground](https://oauth.com/playgroun
 |---|---|
 | Client ID | `albums-client` |
 | Client Secret | `albums-secret` |
-| Authorization URL | `http://localhost:9000/oauth2/authorize` |
-| Token URL | `http://localhost:9000/oauth2/token` |
+| Authorization URL | `http://localhost:8080/oauth2/authorize` |
+| Token URL | `http://localhost:8080/oauth2/token` |
 | Scopes | `openid profile albums.read` |
 | Redirect URI | `http://127.0.0.1:8080/authorized` |
 | PKCE | enabled |
@@ -60,7 +60,7 @@ When prompted, log in as `alice / password` (or `admin / admin`).
 ### OIDC Discovery
 
 ```
-http://localhost:9000/.well-known/openid-configuration
+http://localhost:8080/.well-known/openid-configuration
 ```
 
 ## Production checklist

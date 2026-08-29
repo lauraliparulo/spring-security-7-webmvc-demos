@@ -86,7 +86,7 @@ process.
 
 ### 5. `authorizationServerSettings`
 
-Sets the **issuer** (`http://localhost:9000`) — the `iss` claim stamped into every
+Sets the **issuer** (`http://localhost:8080`) — the `iss` claim stamped into every
 token and advertised in the discovery document. Note this is independent of the
 actual listen port.
 

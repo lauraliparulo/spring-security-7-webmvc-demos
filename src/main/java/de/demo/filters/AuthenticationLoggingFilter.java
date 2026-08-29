@@ -13,19 +13,14 @@ import jakarta.servlet.http.HttpServletResponse;
 
 public class AuthenticationLoggingFilter extends OncePerRequestFilter {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(AuthenticationLoggingFilter.class);
+	private static final Logger LOGGER = LoggerFactory.getLogger(AuthenticationLoggingFilter.class);
 
+	@Override
+	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+			FilterChain filterChain) throws ServletException, IOException {
+		var requestId = request.getHeader("Request-Id");
 
-	  @Override
-	    protected void doFilterInternal(HttpServletRequest request,
-	                                    HttpServletResponse response,
-	                                    FilterChain filterChain) throws ServletException, IOException {
-
-	        String requestId = request.getHeader("Request-Id");
-
-	        logger.info("Successfully authenticated request with id " +  response.toString());
-	        
-	        filterChain.doFilter(request, response);     
-	  }
+		LOGGER.info("Processing request with id {}", requestId);
+		filterChain.doFilter(request, response);
 	}
+}
